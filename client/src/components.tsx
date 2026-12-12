@@ -107,7 +107,13 @@ export function ProspectForm(props: {
       lastContactedDate: form.lastContactedDate,
     });
     setErrors(nextErrors);
-    if (Object.keys(nextErrors).length > 0) return;
+    if (Object.keys(nextErrors).length > 0) {
+      const firstField = (["website", "email", "domainRating", "nextFollowUpDate"] as const).find(
+        (field) => nextErrors[field],
+      );
+      if (firstField) document.getElementById(`prospectField-${firstField}`)?.focus();
+      return;
+    }
     const website = cleanWebsite(form.website);
     props.onSubmit({
       website,
@@ -140,12 +146,23 @@ export function ProspectForm(props: {
         <label>
           Website *
           <input
+            id="prospectField-website"
             value={form.website}
             onChange={(event) => set("website", event.target.value)}
             placeholder="example.com"
+            autoFocus
             aria-invalid={Boolean(errors.website)}
+            aria-describedby={errors.website ? "prospectError-website" : "prospectHint-website"}
           />
-          {errors.website ? <span className="fieldError">{errors.website}</span> : null}
+          {errors.website ? (
+            <span className="fieldError" id="prospectError-website" role="alert">
+              {errors.website}
+            </span>
+          ) : (
+            <span className="fieldHint" id="prospectHint-website">
+              Only the domain is needed, for example example.com.
+            </span>
+          )}
         </label>
         <label>
           Contact name
@@ -166,11 +183,23 @@ export function ProspectForm(props: {
         <label>
           Email
           <input
+            id="prospectField-email"
+            type="email"
             value={form.email}
             onChange={(event) => set("email", event.target.value)}
             placeholder="name@example.com"
+            aria-invalid={Boolean(errors.email)}
+            aria-describedby={errors.email ? "prospectError-email" : "prospectHint-email"}
           />
-          {errors.email ? <span className="fieldError">{errors.email}</span> : null}
+          {errors.email ? (
+            <span className="fieldError" id="prospectError-email" role="alert">
+              {errors.email}
+            </span>
+          ) : (
+            <span className="fieldHint" id="prospectHint-email">
+              Optional. Add it when you have a direct contact.
+            </span>
+          )}
         </label>
         <label>
           Category
@@ -214,13 +243,24 @@ export function ProspectForm(props: {
         <label>
           Domain rating, 0 to 100
           <input
+            id="prospectField-domainRating"
             type="number"
             min={0}
             max={100}
             value={form.domainRating}
             onChange={(event) => set("domainRating", event.target.value)}
+            aria-invalid={Boolean(errors.domainRating)}
+            aria-describedby={errors.domainRating ? "prospectError-domainRating" : "prospectHint-domainRating"}
           />
-          {errors.domainRating ? <span className="fieldError">{errors.domainRating}</span> : null}
+          {errors.domainRating ? (
+            <span className="fieldError" id="prospectError-domainRating" role="alert">
+              {errors.domainRating}
+            </span>
+          ) : (
+            <span className="fieldHint" id="prospectHint-domainRating">
+              Higher ratings usually mean a stronger placement.
+            </span>
+          )}
         </label>
         <label>
           Last contacted
@@ -233,11 +273,24 @@ export function ProspectForm(props: {
         <label>
           Next follow up
           <input
+            id="prospectField-nextFollowUpDate"
             type="date"
             value={form.nextFollowUpDate}
             onChange={(event) => set("nextFollowUpDate", event.target.value)}
+            aria-invalid={Boolean(errors.nextFollowUpDate)}
+            aria-describedby={
+              errors.nextFollowUpDate ? "prospectError-nextFollowUpDate" : "prospectHint-nextFollowUpDate"
+            }
           />
-          {errors.nextFollowUpDate ? <span className="fieldError">{errors.nextFollowUpDate}</span> : null}
+          {errors.nextFollowUpDate ? (
+            <span className="fieldError" id="prospectError-nextFollowUpDate" role="alert">
+              {errors.nextFollowUpDate}
+            </span>
+          ) : (
+            <span className="fieldHint" id="prospectHint-nextFollowUpDate">
+              Pick the date you will chase this prospect next.
+            </span>
+          )}
         </label>
         <label className="wideField">
           Notes
@@ -249,6 +302,11 @@ export function ProspectForm(props: {
           />
         </label>
       </div>
+      {Object.values(errors).some(Boolean) ? (
+        <p className="fieldError" role="alert">
+          Please fix the fields marked below, then save again.
+        </p>
+      ) : null}
       <div className="formActions">
         <button type="submit" className="primaryButton">
           {props.initial ? "Save changes" : "Add to pipeline"}
@@ -352,9 +410,14 @@ export function DetailPanel(props: {
           Edit details
         </button>
         {confirmingDelete ? (
-          <button type="button" className="dangerButton" onClick={props.onDelete}>
-            Confirm delete
-          </button>
+          <>
+            <button type="button" className="dangerButton" onClick={props.onDelete}>
+              Confirm delete
+            </button>
+            <button type="button" className="ghostButton" onClick={() => setConfirmingDelete(false)}>
+              Keep prospect
+            </button>
+          </>
         ) : (
           <button type="button" className="ghostButton dangerText" onClick={() => setConfirmingDelete(true)}>
             Delete

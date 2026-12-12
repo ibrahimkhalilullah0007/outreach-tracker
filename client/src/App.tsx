@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { createProspect, deleteProspect, fetchProspects, resetDemoData, saveProspect, type ProspectInput } from "./api";
 import { DetailPanel, DueBadge, PriorityBadge, ProspectForm, RatingMeter, StageBadge, StatCard } from "./components";
+import { HowItWorks } from "./journey";
 import {
   CATEGORIES,
   STAGES,
@@ -53,6 +54,18 @@ export default function App() {
     };
   }, []);
 
+  useEffect(() => {
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.metaKey || event.ctrlKey || event.altKey || event.key.toLowerCase() !== "n") return;
+      const target = event.target as HTMLElement | null;
+      if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "SELECT"))
+        return;
+      setFormTarget((current) => current ?? "new");
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
+
   const summary = useMemo(() => summarise(prospects), [prospects]);
   const selected = prospects.find((prospect) => prospect.id === selectedId) ?? null;
 
@@ -77,6 +90,35 @@ export default function App() {
     categoryFilter !== "all" ||
     priorityFilter !== "all" ||
     dueFilter !== "all";
+
+  const dueFilterLabels: Record<DueFilter, string> = {
+    all: "Any timing",
+    overdue: "Overdue",
+    today: "Due today",
+    soon: "Due within 3 days",
+    none: "No date set",
+  };
+
+  const activeChips: { label: string; clear: () => void }[] = [
+    ...(search.trim() !== "" ? [{ label: `Search: ${search.trim()}`, clear: () => setSearch("") }] : []),
+    ...(stageFilter !== "all"
+      ? [{ label: `Stage: ${stageLabel(stageFilter)}`, clear: () => setStageFilter("all") }]
+      : []),
+    ...(categoryFilter !== "all"
+      ? [{ label: `Category: ${categoryFilter}`, clear: () => setCategoryFilter("all") }]
+      : []),
+    ...(priorityFilter !== "all"
+      ? [
+          {
+            label: `Priority: ${priorityFilter[0].toUpperCase() + priorityFilter.slice(1)}`,
+            clear: () => setPriorityFilter("all"),
+          },
+        ]
+      : []),
+    ...(dueFilter !== "all"
+      ? [{ label: `Follow up: ${dueFilterLabels[dueFilter]}`, clear: () => setDueFilter("all") }]
+      : []),
+  ];
 
   function clearFilters() {
     setSearch("");
@@ -185,10 +227,14 @@ export default function App() {
           <button type="button" className="ghostButton light" onClick={exportCsv} disabled={filtered.length === 0}>
             Export CSV
           </button>
+          <p className="shortcutHint">
+            Press <kbd>N</kbd> anywhere to add a prospect.
+          </p>
         </div>
       </header>
 
       <main className="layout">
+        <HowItWorks />
         <section className="statsGrid" aria-label="Pipeline summary">
           <StatCard
             label="Prospects tracked"
@@ -357,14 +403,8 @@ export default function App() {
           <div className="toolbarFoot">
             <p aria-live="polite">
               {loading ? "Loading prospects." : `Showing ${filtered.length} of ${prospects.length} prospects.`}
-              {notice ? ` ${notice}` : ""}
             </p>
             <div className="toolbarActions">
-              {filtersActive ? (
-                <button type="button" className="ghostButton" onClick={clearFilters}>
-                  Clear filters
-                </button>
-              ) : null}
               {mode === "demo" ? (
                 <button type="button" className="ghostButton" onClick={handleReset}>
                   Reset sample data
@@ -372,6 +412,25 @@ export default function App() {
               ) : null}
             </div>
           </div>
+          {filtersActive ? (
+            <div className="filterChips" aria-label="Active filters">
+              <span className="filterChipsLabel">Active filters</span>
+              {activeChips.map((chip) => (
+                <button
+                  key={chip.label}
+                  type="button"
+                  className="filterChip"
+                  onClick={chip.clear}
+                  aria-label={`Remove filter ${chip.label}`}
+                >
+                  {chip.label} <span aria-hidden="true">×</span>
+                </button>
+              ))}
+              <button type="button" className="filterChip filterChipClear" onClick={clearFilters}>
+                Clear all
+              </button>
+            </div>
+          ) : null}
         </section>
 
         <div className={`contentGrid ${selected ? "withDetail" : ""}`}>
@@ -508,6 +567,14 @@ export default function App() {
           </p>
         </footer>
       </main>
+      {notice ? (
+        <div className="toast" role="status">
+          <p>{notice}</p>
+          <button type="button" onClick={() => setNotice("")}>
+            Dismiss
+          </button>
+        </div>
+      ) : null}
     </div>
   );
 }

@@ -8,6 +8,16 @@ Live demo: https://outreach-tracker-beige.vercel.app
 
 Outreach work fails in the gaps between messages. This app closes those gaps. Each prospect moves through five clear stages, from New to Contacted, Replied, Won or Lost. Follow up dates surface the work that needs attention today, and the summary header shows the health of the whole pipeline at a glance.
 
+## Customer journey
+
+For a freelancer or marketer who runs link building outreach and wants every follow up to happen on time.
+
+1. Add a prospect with the website, contact, category, opportunity, priority, domain rating, notes and follow up date.
+2. See who needs attention from the summary and pipeline ribbon, with reply rate, overdue and due today counts, placements won and stage counts. Select a stage card to filter the list.
+3. Work the list in table or board view, with search and filters for stage, category, priority and follow up timing, plus sorting.
+4. Open a prospect to move its stage from New to Contacted, Replied, Won or Lost, log contact today so the next follow up lands four days out, add activity notes, or edit the details.
+5. Export the filtered prospects to CSV for a spreadsheet or a client report, then clear the next follow up. The demo starts with sample prospects, edits save in the browser only, and Reset sample data restores the sample set.
+
 ## Key features
 
 1. A computed summary header with total prospects, reply rate, overdue and due today counts, placements won, win rate and average domain rating. Every number is calculated in code from the prospects on screen.
