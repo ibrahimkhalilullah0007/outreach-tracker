@@ -1,14 +1,56 @@
 import express from "express";
 import cors from "cors";
-import { addProspect, deleteProspect, listProspects, updateProspect } from "./store";
+import { addProspect, deleteProspect, listProspects, updateProspect, ProspectInput } from "./store";
 import { connectDb } from "./db";
-import { isFollowUpDate, isStatus } from "./types";
+import { cleanActivity, isDateKey, isPriority, isStatus } from "./types";
 
 const app = express();
 app.use(cors());
 app.use(express.json());
 
 const port = Number(process.env.PORT || 4000);
+
+function readInput(body: Record<string, unknown>): { input?: ProspectInput; error?: string } {
+  const followUp = body.nextFollowUpDate;
+  const lastContacted = body.lastContactedDate;
+  if (followUp !== undefined && followUp !== null && followUp !== "" && !isDateKey(followUp)) {
+    return { error: "nextFollowUpDate must be a date like 2026-12-15" };
+  }
+  if (lastContacted !== undefined && lastContacted !== null && lastContacted !== "" && !isDateKey(lastContacted)) {
+    return { error: "lastContactedDate must be a date like 2026-12-15" };
+  }
+  if (body.status !== undefined && !isStatus(body.status)) {
+    return { error: "status must be new, contacted, replied, won or lost" };
+  }
+  if (body.priority !== undefined && !isPriority(body.priority)) {
+    return { error: "priority must be high, medium or low" };
+  }
+  if (
+    body.domainRating !== undefined &&
+    (typeof body.domainRating !== "number" || body.domainRating < 0 || body.domainRating > 100)
+  ) {
+    return { error: "domainRating must be a number from 0 to 100" };
+  }
+  const text = (value: unknown) => (typeof value === "string" ? value : undefined);
+  return {
+    input: {
+      website: text(body.website) ?? "",
+      contactName: text(body.contactName),
+      contactRole: text(body.contactRole),
+      email: text(body.email),
+      category: text(body.category),
+      status: isStatus(body.status) ? body.status : undefined,
+      priority: isPriority(body.priority) ? body.priority : undefined,
+      opportunity: text(body.opportunity),
+      domainRating: typeof body.domainRating === "number" ? body.domainRating : undefined,
+      notes: text(body.notes),
+      nextFollowUpDate: followUp === undefined ? undefined : followUp === "" ? null : (followUp as string | null),
+      lastContactedDate:
+        lastContacted === undefined ? undefined : lastContacted === "" ? null : (lastContacted as string | null),
+      activity: body.activity === undefined ? undefined : cleanActivity(body.activity),
+    },
+  };
+}
 
 app.get("/health", (_req, res) => {
   res.json({ ok: true });
@@ -19,41 +61,25 @@ app.get("/api/prospects", (_req, res) => {
 });
 
 app.post("/api/prospects", (req, res) => {
-  const website = typeof req.body?.website === "string" ? req.body.website.trim() : "";
-  if (!website) {
+  const { input, error } = readInput(req.body ?? {});
+  if (error || !input) {
+    res.status(400).json({ error: error ?? "Invalid prospect" });
+    return;
+  }
+  if (!input.website.trim()) {
     res.status(400).json({ error: "website is required" });
     return;
   }
-  const followUp = req.body?.nextFollowUpDate;
-  if (followUp !== undefined && followUp !== null && followUp !== "" && !isFollowUpDate(followUp)) {
-    res.status(400).json({ error: "nextFollowUpDate must be a date like 2026-12-15" });
-    return;
-  }
-  const created = addProspect({
-    website,
-    contactName: req.body?.contactName,
-    email: req.body?.email,
-    notes: req.body?.notes,
-    nextFollowUpDate: followUp || null,
-  });
-  res.status(201).json(created);
+  res.status(201).json(addProspect(input));
 });
 
 app.patch("/api/prospects/:id", (req, res) => {
-  if (req.body?.status !== undefined && !isStatus(req.body.status)) {
-    res.status(400).json({ error: "status must be new, contacted, replied, won or lost" });
+  const { input, error } = readInput(req.body ?? {});
+  if (error || !input) {
+    res.status(400).json({ error: error ?? "Invalid prospect" });
     return;
   }
-  const followUp = req.body?.nextFollowUpDate;
-  if (followUp !== undefined && followUp !== null && followUp !== "" && !isFollowUpDate(followUp)) {
-    res.status(400).json({ error: "nextFollowUpDate must be a date like 2026-12-15" });
-    return;
-  }
-  const updated = updateProspect(req.params.id, {
-    status: req.body?.status,
-    notes: req.body?.notes,
-    nextFollowUpDate: followUp === undefined ? undefined : followUp || null,
-  });
+  const updated = updateProspect(req.params.id, input);
   if (!updated) {
     res.status(404).json({ error: "prospect not found" });
     return;

@@ -1,1 +1,15 @@
-{"name":"outreach-tracker","private":true,"scripts":{"build":"cd client && npm run build","dev":"cd client && npm run dev","preview":"cd client && npm run preview","server":"cd server && npm run dev"},"version":"0.1.0"}
+{
+  "name": "outreach-tracker",
+  "private": true,
+  "scripts": {
+    "build": "cd client && npm run build",
+    "dev": "cd client && npm run dev",
+    "preview": "cd client && npm run preview",
+    "server": "cd server && npm run dev",
+    "lint": "cd client && npm run lint",
+    "typecheck": "cd client && npm run typecheck && cd ../server && npx tsc --noEmit",
+    "build:server": "cd server && npm run build",
+    "test": "cd client && npm test"
+  },
+  "version": "0.2.0"
+}

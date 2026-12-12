@@ -1,73 +1,55 @@
-export type ProspectStatus = "new" | "contacted" | "replied" | "won" | "lost";
+import type { Prospect } from "./model";
+import { sampleProspects } from "./sampleData";
 
-export interface Prospect {
-  id: string;
-  website: string;
-  contactName: string;
-  email: string;
-  status: ProspectStatus;
-  notes: string;
-  nextFollowUpDate: string | null;
-  createdAt: string;
-}
+export type { Prospect, ProspectStatus } from "./model";
 
 const base = "http://localhost:4000";
-const storageKey = "outreachTrackerDemoProspects";
+const storageKey = "outreachTrackerDemoProspectsV2";
 
-function dateOffset(days: number): string {
-  const date = new Date();
-  date.setDate(date.getDate() + days);
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  return `${date.getFullYear()}-${month}-${day}`;
+export type ProspectInput = Omit<Prospect, "id" | "createdAt" | "activity">;
+
+function normalise(raw: Partial<Prospect> & { id: string; website: string }): Prospect {
+  return {
+    id: raw.id,
+    website: raw.website,
+    contactName: raw.contactName ?? "",
+    contactRole: raw.contactRole ?? "",
+    email: raw.email ?? "",
+    category: raw.category ?? "Business",
+    status: raw.status ?? "new",
+    priority: raw.priority ?? "medium",
+    opportunity: raw.opportunity ?? "Guest article",
+    domainRating: typeof raw.domainRating === "number" ? raw.domainRating : 0,
+    notes: raw.notes ?? "",
+    nextFollowUpDate: raw.nextFollowUpDate ?? null,
+    lastContactedDate: raw.lastContactedDate ?? null,
+    createdAt: raw.createdAt ?? new Date().toISOString(),
+    activity: Array.isArray(raw.activity) ? raw.activity : [],
+  };
 }
-
-const seed: Prospect[] = [
-  {
-    id: "sample1",
-    website: "example-shop.com",
-    contactName: "Sample Owner",
-    email: "hello@example-shop.com",
-    status: "new",
-    notes: "Sample prospect. Replace with a real outreach target.",
-    nextFollowUpDate: dateOffset(0),
-    createdAt: new Date().toISOString(),
-  },
-  {
-    id: "sample2",
-    website: "example-blog.com",
-    contactName: "Sample Editor",
-    email: "editor@example-blog.com",
-    status: "contacted",
-    notes: "Sample prospect. First message sent, waiting for a reply.",
-    nextFollowUpDate: dateOffset(2),
-    createdAt: new Date().toISOString(),
-  },
-  {
-    id: "sample3",
-    website: "example-agency.com",
-    contactName: "Sample Manager",
-    email: "team@example-agency.com",
-    status: "replied",
-    notes: "Sample prospect. Replied once, follow up with a useful idea.",
-    nextFollowUpDate: dateOffset(-1),
-    createdAt: new Date().toISOString(),
-  },
-];
 
 function readLocal(): Prospect[] {
   try {
     const raw = localStorage.getItem(storageKey);
-    if (raw) return JSON.parse(raw) as Prospect[];
+    if (raw) {
+      const parsed = JSON.parse(raw) as Prospect[];
+      if (Array.isArray(parsed)) return parsed.map(normalise);
+    }
   } catch {
-    return [...seed];
+    // Fall through to a fresh sample set below.
   }
-  localStorage.setItem(storageKey, JSON.stringify(seed));
-  return [...seed];
+  const seed = sampleProspects();
+  writeLocal(seed);
+  return seed;
 }
 
 function writeLocal(list: Prospect[]): void {
-  localStorage.setItem(storageKey, JSON.stringify(list));
+  try {
+    localStorage.setItem(storageKey, JSON.stringify(list));
+  } catch {
+    // Storage can be unavailable in some browser modes. The in memory
+    // list still keeps the demo working for the current visit.
+  }
 }
 
 async function request(path: string, options?: RequestInit): Promise<Response> {
@@ -80,68 +62,79 @@ async function request(path: string, options?: RequestInit): Promise<Response> {
   }
 }
 
-export async function fetchProspects(): Promise<Prospect[]> {
+export interface LoadResult {
+  prospects: Prospect[];
+  mode: "server" | "demo";
+}
+
+export async function fetchProspects(): Promise<LoadResult> {
   try {
     const res = await request("/api/prospects");
     if (!res.ok) throw new Error("Could not load prospects");
-    return (await res.json()) as Prospect[];
+    const data = (await res.json()) as Prospect[];
+    return { prospects: data.map(normalise), mode: "server" };
   } catch {
-    return readLocal();
+    return { prospects: readLocal(), mode: "demo" };
   }
 }
 
-export async function createProspect(input: {
-  website: string;
-  contactName: string;
-  email: string;
-  notes: string;
-  nextFollowUpDate: string | null;
-}): Promise<Prospect> {
-  try {
-    const res = await request("/api/prospects", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(input),
-    });
-    if (!res.ok) throw new Error("Could not add prospect");
-    return (await res.json()) as Prospect;
-  } catch {
-    const created: Prospect = {
-      id: `prospect${Date.now()}`,
-      website: input.website.trim(),
-      contactName: input.contactName.trim(),
-      email: input.email.trim(),
-      status: "new",
-      notes: input.notes.trim(),
-      nextFollowUpDate: input.nextFollowUpDate,
-      createdAt: new Date().toISOString(),
-    };
-    writeLocal([...readLocal(), created]);
-    return created;
+export async function createProspect(input: ProspectInput, mode: "server" | "demo"): Promise<Prospect> {
+  if (mode === "server") {
+    try {
+      const res = await request("/api/prospects", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(input),
+      });
+      if (!res.ok) throw new Error("Could not add prospect");
+      return normalise((await res.json()) as Prospect);
+    } catch {
+      // Save locally so work is never lost when the API drops out.
+    }
   }
+  const created: Prospect = {
+    ...input,
+    id: `prospect${Date.now()}`,
+    createdAt: new Date().toISOString(),
+    activity: [
+      { id: `note${Date.now()}`, date: new Date().toISOString().slice(0, 10), text: "Added to the pipeline." },
+    ],
+  };
+  writeLocal([...readLocal(), created]);
+  return created;
 }
 
-export async function updateProspect(
-  id: string,
-  patch: { status?: ProspectStatus; notes?: string; nextFollowUpDate?: string | null }
-): Promise<Prospect> {
-  try {
-    const res = await request(`/api/prospects/${id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(patch),
-    });
-    if (!res.ok) throw new Error("Could not update prospect");
-    return (await res.json()) as Prospect;
-  } catch {
-    const list = readLocal().map((p) => (p.id === id ? { ...p, ...patch } : p));
-    writeLocal(list);
-    const found = list.find((p) => p.id === id);
-    if (!found) throw new Error("Prospect not found");
-    return found;
+export async function saveProspect(prospect: Prospect, mode: "server" | "demo"): Promise<Prospect> {
+  if (mode === "server") {
+    try {
+      const res = await request(`/api/prospects/${prospect.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(prospect),
+      });
+      if (!res.ok) throw new Error("Could not update prospect");
+      return normalise((await res.json()) as Prospect);
+    } catch {
+      // Keep the local copy in step below.
+    }
   }
+  writeLocal(readLocal().map((item) => (item.id === prospect.id ? prospect : item)));
+  return prospect;
 }
 
-export async function changeStatus(id: string, status: ProspectStatus): Promise<Prospect> {
-  return updateProspect(id, { status });
+export async function deleteProspect(id: string, mode: "server" | "demo"): Promise<void> {
+  if (mode === "server") {
+    try {
+      await request(`/api/prospects/${id}`, { method: "DELETE" });
+    } catch {
+      // The local removal below still applies.
+    }
+  }
+  writeLocal(readLocal().filter((item) => item.id !== id));
+}
+
+export function resetDemoData(): Prospect[] {
+  const seed = sampleProspects();
+  writeLocal(seed);
+  return seed;
 }
