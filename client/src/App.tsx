@@ -226,21 +226,26 @@ export default function App() {
               <h2>Pipeline at a glance</h2>
               <p>Select a stage to filter the list below.</p>
             </div>
-            <div className="viewToggle" role="group" aria-label="Choose list view">
-              <button
-                type="button"
-                className={view === "table" ? "toggleButton active" : "toggleButton"}
-                onClick={() => setView("table")}
-              >
-                Table
-              </button>
-              <button
-                type="button"
-                className={view === "board" ? "toggleButton active" : "toggleButton"}
-                onClick={() => setView("board")}
-              >
-                Board
-              </button>
+            <div className="panelHeadActions">
+              <span className="ribbonReply">
+                Reply rate <strong>{summary.replyRate}%</strong> from {summary.contactedEver} contacted
+              </span>
+              <div className="viewToggle" role="group" aria-label="Choose list view">
+                <button
+                  type="button"
+                  className={view === "table" ? "toggleButton active" : "toggleButton"}
+                  onClick={() => setView("table")}
+                >
+                  Table
+                </button>
+                <button
+                  type="button"
+                  className={view === "board" ? "toggleButton active" : "toggleButton"}
+                  onClick={() => setView("board")}
+                >
+                  Board
+                </button>
+              </div>
             </div>
           </div>
           <div className="stageBar" aria-hidden="true">

@@ -278,13 +278,18 @@ export function DetailPanel(props: {
   return (
     <aside className="panel detailPanel" aria-label={`Details for ${prospect.website}`}>
       <div className="panelHead">
-        <div>
-          <p className="eyebrow">{prospect.category}</p>
-          <h2>{prospect.website}</h2>
-          <p>
-            {prospect.contactName || "No contact yet"}
-            {prospect.contactRole ? `, ${prospect.contactRole}` : ""}
-          </p>
+        <div className="detailHeadMain">
+          <span className="contactAvatar" aria-hidden="true">
+            {(prospect.contactName || prospect.website).trim().charAt(0).toUpperCase()}
+          </span>
+          <div>
+            <p className="eyebrow">{prospect.category}</p>
+            <h2>{prospect.website}</h2>
+            <p>
+              {prospect.contactName || "No contact yet"}
+              {prospect.contactRole ? `, ${prospect.contactRole}` : ""}
+            </p>
+          </div>
         </div>
         <button type="button" className="ghostButton" onClick={props.onClose}>
           Close
