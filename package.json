@@ -1,0 +1,1 @@
+{"name":"outreach-tracker","private":true,"scripts":{"build":"cd client && npm run build","dev":"cd client && npm run dev","preview":"cd client && npm run preview","server":"cd server && npm run dev"},"version":"0.1.0"}

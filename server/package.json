@@ -1,0 +1,1 @@
+{"dependencies":{"cors":"^2.8.5","express":"^4.21.2","mongoose":"^8.9.5"},"devDependencies":{"@types/cors":"^2.8.17","@types/express":"^4.17.21","@types/node":"^22.10.2","ts-node":"^10.9.2","typescript":"^5.7.2"},"name":"outreach-tracker-server","private":true,"scripts":{"build":"tsc","dev":"ts-node src/index.ts","start":"node dist/index.js"},"type":"commonjs","version":"0.1.0"}
