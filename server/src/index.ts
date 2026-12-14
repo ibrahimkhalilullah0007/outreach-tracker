@@ -3,10 +3,29 @@ import cors from "cors";
 import { addProspect, deleteProspect, listProspects, updateProspect, ProspectInput } from "./store";
 import { connectDb } from "./db";
 import { cleanActivity, isDateKey, isPriority, isStatus } from "./types";
+import {
+  authRateLimit,
+  findUserForLogin,
+  isValidEmail,
+  normaliseEmail,
+  publicUser,
+  registerUser,
+  requireAuth,
+  signToken,
+  validateCredentials,
+  type AuthRequest,
+} from "./auth";
 
 const app = express();
-app.use(cors());
-app.use(express.json());
+app.disable("x-powered-by");
+app.use((_req, res, next) => {
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("X-Frame-Options", "DENY");
+  res.setHeader("Referrer-Policy", "no-referrer");
+  next();
+});
+app.use(cors({ origin: process.env.CLIENT_ORIGIN || "http://localhost:5173" }));
+app.use(express.json({ limit: "100kb" }));
 
 const port = Number(process.env.PORT || 4000);
 
@@ -31,7 +50,11 @@ function readInput(body: Record<string, unknown>): { input?: ProspectInput; erro
   ) {
     return { error: "domainRating must be a number from 0 to 100" };
   }
-  const text = (value: unknown) => (typeof value === "string" ? value : undefined);
+  if (typeof body.email === "string" && body.email.trim() && !isValidEmail(normaliseEmail(body.email))) {
+    return { error: "email must be a valid email address" };
+  }
+  const text = (value: unknown, max = 300) =>
+    typeof value === "string" ? value.slice(0, max) : undefined;
   return {
     input: {
       website: text(body.website) ?? "",
@@ -43,7 +66,7 @@ function readInput(body: Record<string, unknown>): { input?: ProspectInput; erro
       priority: isPriority(body.priority) ? body.priority : undefined,
       opportunity: text(body.opportunity),
       domainRating: typeof body.domainRating === "number" ? body.domainRating : undefined,
-      notes: text(body.notes),
+      notes: text(body.notes, 2000),
       nextFollowUpDate: followUp === undefined ? undefined : followUp === "" ? null : (followUp as string | null),
       lastContactedDate:
         lastContacted === undefined ? undefined : lastContacted === "" ? null : (lastContacted as string | null),
@@ -56,11 +79,49 @@ app.get("/health", (_req, res) => {
   res.json({ ok: true });
 });
 
-app.get("/api/prospects", (_req, res) => {
-  res.json(listProspects());
+app.post("/api/auth/register", authRateLimit, (req, res) => {
+  const body = req.body ?? {};
+  const error = validateCredentials({ ...body, requireName: true });
+  if (error) {
+    res.status(400).json({ error });
+    return;
+  }
+  const user = registerUser(String(body.name), String(body.email), String(body.password));
+  if (!user) {
+    res.status(409).json({ error: "an account with this email already exists" });
+    return;
+  }
+  const profile = publicUser(user);
+  res.status(201).json({ user: profile, token: signToken(profile) });
 });
 
-app.post("/api/prospects", (req, res) => {
+app.post("/api/auth/login", authRateLimit, (req, res) => {
+  const body = req.body ?? {};
+  const error = validateCredentials(body);
+  if (error) {
+    res.status(400).json({ error });
+    return;
+  }
+  const user = findUserForLogin(String(body.email), String(body.password));
+  if (!user) {
+    res.status(401).json({ error: "email or password is not correct" });
+    return;
+  }
+  const profile = publicUser(user);
+  res.json({ user: profile, token: signToken(profile) });
+});
+
+app.get("/api/auth/me", requireAuth, (req: AuthRequest, res) => {
+  res.json({ user: req.user });
+});
+
+app.use("/api/prospects", requireAuth);
+
+app.get("/api/prospects", (req: AuthRequest, res) => {
+  res.json(listProspects(req.user!.id));
+});
+
+app.post("/api/prospects", (req: AuthRequest, res) => {
   const { input, error } = readInput(req.body ?? {});
   if (error || !input) {
     res.status(400).json({ error: error ?? "Invalid prospect" });
@@ -70,16 +131,16 @@ app.post("/api/prospects", (req, res) => {
     res.status(400).json({ error: "website is required" });
     return;
   }
-  res.status(201).json(addProspect(input));
+  res.status(201).json(addProspect(input, req.user!.id));
 });
 
-app.patch("/api/prospects/:id", (req, res) => {
+app.patch("/api/prospects/:id", (req: AuthRequest, res) => {
   const { input, error } = readInput(req.body ?? {});
   if (error || !input) {
     res.status(400).json({ error: error ?? "Invalid prospect" });
     return;
   }
-  const updated = updateProspect(req.params.id, input);
+  const updated = updateProspect(req.params.id, input, req.user!.id);
   if (!updated) {
     res.status(404).json({ error: "prospect not found" });
     return;
@@ -87,8 +148,8 @@ app.patch("/api/prospects/:id", (req, res) => {
   res.json(updated);
 });
 
-app.delete("/api/prospects/:id", (req, res) => {
-  const removed = deleteProspect(req.params.id);
+app.delete("/api/prospects/:id", (req: AuthRequest, res) => {
+  const removed = deleteProspect(req.params.id, req.user!.id);
   if (!removed) {
     res.status(404).json({ error: "prospect not found" });
     return;

@@ -23,6 +23,7 @@ export interface Prospect {
   lastContactedDate: string | null;
   createdAt: string;
   activity: ActivityNote[];
+  ownerId?: string;
 }
 
 export const STATUSES: ProspectStatus[] = ["new", "contacted", "replied", "won", "lost"];

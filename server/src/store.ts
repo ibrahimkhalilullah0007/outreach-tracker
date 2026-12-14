@@ -1,4 +1,5 @@
 import { ActivityNote, Priority, Prospect, ProspectStatus } from "./types";
+import { DEMO_USER_ID } from "./auth";
 
 function dateOffset(days: number): string {
   const date = new Date();
@@ -25,6 +26,7 @@ const seed: Prospect[] = [
     nextFollowUpDate: dateOffset(-2),
     lastContactedDate: dateOffset(-6),
     createdAt: new Date().toISOString(),
+    ownerId: DEMO_USER_ID,
     activity: [{ id: "sample01note0", date: dateOffset(-6), text: "Sent first pitch with two headline options." }],
   },
   {
@@ -42,6 +44,7 @@ const seed: Prospect[] = [
     nextFollowUpDate: dateOffset(0),
     lastContactedDate: dateOffset(-4),
     createdAt: new Date().toISOString(),
+    ownerId: DEMO_USER_ID,
     activity: [{ id: "sample02note0", date: dateOffset(-4), text: "Sent a short message pointing to the exact section." }],
   },
   {
@@ -59,6 +62,7 @@ const seed: Prospect[] = [
     nextFollowUpDate: dateOffset(1),
     lastContactedDate: null,
     createdAt: new Date().toISOString(),
+    ownerId: DEMO_USER_ID,
     activity: [],
   },
   {
@@ -76,6 +80,7 @@ const seed: Prospect[] = [
     nextFollowUpDate: null,
     lastContactedDate: dateOffset(-12),
     createdAt: new Date().toISOString(),
+    ownerId: DEMO_USER_ID,
     activity: [{ id: "sample04note0", date: dateOffset(-12), text: "Placement confirmed and link checked live." }],
   },
 ];
@@ -99,11 +104,11 @@ export interface ProspectInput {
   activity?: ActivityNote[];
 }
 
-export function listProspects(): Prospect[] {
-  return prospects;
+export function listProspects(ownerId: string): Prospect[] {
+  return prospects.filter((prospect) => prospect.ownerId === ownerId);
 }
 
-export function addProspect(input: ProspectInput): Prospect {
+export function addProspect(input: ProspectInput, ownerId: string): Prospect {
   const prospect: Prospect = {
     id: `prospect${nextId++}`,
     website: input.website.trim(),
@@ -119,14 +124,15 @@ export function addProspect(input: ProspectInput): Prospect {
     nextFollowUpDate: input.nextFollowUpDate || null,
     lastContactedDate: input.lastContactedDate || null,
     createdAt: new Date().toISOString(),
+    ownerId,
     activity: input.activity ?? [],
   };
   prospects.push(prospect);
   return prospect;
 }
 
-export function updateProspect(id: string, patch: Partial<ProspectInput>): Prospect | null {
-  const found = prospects.find((p) => p.id === id);
+export function updateProspect(id: string, patch: Partial<ProspectInput>, ownerId: string): Prospect | null {
+  const found = prospects.find((p) => p.id === id && p.ownerId === ownerId);
   if (!found) return null;
   if (typeof patch.website === "string" && patch.website.trim()) found.website = patch.website.trim();
   if (typeof patch.contactName === "string") found.contactName = patch.contactName.trim();
@@ -144,8 +150,8 @@ export function updateProspect(id: string, patch: Partial<ProspectInput>): Prosp
   return found;
 }
 
-export function deleteProspect(id: string): boolean {
+export function deleteProspect(id: string, ownerId: string): boolean {
   const before = prospects.length;
-  prospects = prospects.filter((p) => p.id !== id);
+  prospects = prospects.filter((p) => !(p.id === id && p.ownerId === ownerId));
   return prospects.length < before;
 }

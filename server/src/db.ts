@@ -9,8 +9,21 @@ const activitySchema = new mongoose.Schema(
   { _id: false },
 );
 
+const userSchema = new mongoose.Schema(
+  {
+    name: { type: String, required: true, trim: true, maxlength: 80 },
+    email: { type: String, required: true, unique: true, lowercase: true, trim: true },
+    passwordHash: { type: String, required: true },
+    demo: { type: Boolean, default: false },
+  },
+  { timestamps: true },
+);
+
+export const UserModel = mongoose.model("User", userSchema);
+
 const prospectSchema = new mongoose.Schema(
   {
+    ownerId: { type: String, required: true, index: true },
     website: { type: String, required: true, trim: true },
     contactName: { type: String, default: "" },
     contactRole: { type: String, default: "" },
