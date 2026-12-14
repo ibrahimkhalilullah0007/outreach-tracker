@@ -3,6 +3,10 @@ export const journeyAudience =
 
 export const journeySteps = [
   {
+    title: "Sign in or enter the demo",
+    text: "Use your own account when the local server is running, or enter the clearly labelled demo workspace to explore sample prospects with no sign up.",
+  },
+  {
     title: "Add a prospect",
     text: "Use Add prospect to save the website, contact, category, opportunity, priority, domain rating, notes and follow up date in one place.",
   },
@@ -11,12 +15,8 @@ export const journeySteps = [
     text: "The summary and pipeline ribbon show reply rate, overdue and due today counts, placements won and stage counts. Select a stage card to filter the list.",
   },
   {
-    title: "Work the list your way",
-    text: "Switch between table and board views. Search by website, person, category or note, then filter by stage, category, priority and follow up timing, and sort the result.",
-  },
-  {
-    title: "Open a prospect and act",
-    text: "The detail panel shows contact details, rating and a dated activity timeline. Move the stage from New to Contacted, Replied, Won or Lost, log contact today to set the next follow up four days out, add a note, or edit the details.",
+    title: "Work the list and act",
+    text: "Switch between table and board views, search and filter, then open a prospect to move its stage, log contact today, add a note, or edit the details.",
   },
   {
     title: "Export and keep going",
@@ -44,8 +44,9 @@ export function HowItWorks() {
         ))}
       </ol>
       <p className="journeyNote">
-        The demo starts with sample prospects. Your edits save in this browser only, and Reset sample data restores the
-        sample set whenever you want a clean start.
+        The demo workspace starts with sample prospects. Your edits save in this browser only, and Reset sample data
+        restores the sample set whenever you want a clean start. Your own account keeps a separate workspace on the
+        server.
       </p>
     </section>
   );

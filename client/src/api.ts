@@ -52,11 +52,18 @@ function writeLocal(list: Prospect[]): void {
   }
 }
 
-async function request(path: string, options?: RequestInit): Promise<Response> {
+async function request(path: string, options?: RequestInit, token?: string): Promise<Response> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 1500);
   try {
-    return await fetch(`${base}${path}`, { ...options, signal: controller.signal });
+    return await fetch(`${base}${path}`, {
+      ...options,
+      headers: {
+        ...(options?.headers ?? {}),
+        ...(token && token !== "demo" ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      signal: controller.signal,
+    });
   } finally {
     clearTimeout(timer);
   }
@@ -67,9 +74,9 @@ export interface LoadResult {
   mode: "server" | "demo";
 }
 
-export async function fetchProspects(): Promise<LoadResult> {
+export async function fetchProspects(token?: string): Promise<LoadResult> {
   try {
-    const res = await request("/api/prospects");
+    const res = await request("/api/prospects", undefined, token);
     if (!res.ok) throw new Error("Could not load prospects");
     const data = (await res.json()) as Prospect[];
     return { prospects: data.map(normalise), mode: "server" };
@@ -78,14 +85,18 @@ export async function fetchProspects(): Promise<LoadResult> {
   }
 }
 
-export async function createProspect(input: ProspectInput, mode: "server" | "demo"): Promise<Prospect> {
+export async function createProspect(input: ProspectInput, mode: "server" | "demo", token?: string): Promise<Prospect> {
   if (mode === "server") {
     try {
-      const res = await request("/api/prospects", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(input),
-      });
+      const res = await request(
+        "/api/prospects",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(input),
+        },
+        token,
+      );
       if (!res.ok) throw new Error("Could not add prospect");
       return normalise((await res.json()) as Prospect);
     } catch {
@@ -104,14 +115,18 @@ export async function createProspect(input: ProspectInput, mode: "server" | "dem
   return created;
 }
 
-export async function saveProspect(prospect: Prospect, mode: "server" | "demo"): Promise<Prospect> {
+export async function saveProspect(prospect: Prospect, mode: "server" | "demo", token?: string): Promise<Prospect> {
   if (mode === "server") {
     try {
-      const res = await request(`/api/prospects/${prospect.id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(prospect),
-      });
+      const res = await request(
+        `/api/prospects/${prospect.id}`,
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(prospect),
+        },
+        token,
+      );
       if (!res.ok) throw new Error("Could not update prospect");
       return normalise((await res.json()) as Prospect);
     } catch {
@@ -122,10 +137,10 @@ export async function saveProspect(prospect: Prospect, mode: "server" | "demo"):
   return prospect;
 }
 
-export async function deleteProspect(id: string, mode: "server" | "demo"): Promise<void> {
+export async function deleteProspect(id: string, mode: "server" | "demo", token?: string): Promise<void> {
   if (mode === "server") {
     try {
-      await request(`/api/prospects/${id}`, { method: "DELETE" });
+      await request(`/api/prospects/${id}`, { method: "DELETE" }, token);
     } catch {
       // The local removal below still applies.
     }

@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from "react";
 import { createProspect, deleteProspect, fetchProspects, resetDemoData, saveProspect, type ProspectInput } from "./api";
 import { DetailPanel, DueBadge, PriorityBadge, ProspectForm, RatingMeter, StageBadge, StatCard } from "./components";
 import { HowItWorks } from "./journey";
+import { clearSession, loadSession, saveSession, type Session } from "./auth";
+import { LoginPage } from "./Login";
 import {
   CATEGORIES,
   STAGES,
@@ -27,6 +29,7 @@ type ViewMode = "table" | "board";
 type DueFilter = "all" | "overdue" | "today" | "soon" | "none";
 
 export default function App() {
+  const [session, setSession] = useState<Session | null>(() => loadSession());
   const [prospects, setProspects] = useState<Prospect[]>([]);
   const [mode, setMode] = useState<"server" | "demo">("demo");
   const [loading, setLoading] = useState(true);
@@ -42,8 +45,9 @@ export default function App() {
   const [notice, setNotice] = useState("");
 
   useEffect(() => {
+    if (!session) return;
     let cancelled = false;
-    fetchProspects().then((result) => {
+    fetchProspects(session.token).then((result) => {
       if (cancelled) return;
       setProspects(result.prospects);
       setMode(result.mode);
@@ -52,7 +56,7 @@ export default function App() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [session]);
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
@@ -134,14 +138,14 @@ export default function App() {
 
   async function persist(updated: Prospect, message: string) {
     replaceLocal(updated);
-    const saved = await saveProspect(updated, mode);
+    const saved = await saveProspect(updated, mode, session?.token);
     replaceLocal(saved);
     setNotice(message);
   }
 
   async function handleFormSubmit(input: ProspectInput) {
     if (formTarget === "new" || formTarget === null) {
-      const created = await createProspect(input, mode);
+      const created = await createProspect(input, mode, session?.token);
       setProspects((current) => [created, ...current]);
       setSelectedId(created.id);
       setNotice(`${created.website} joined the pipeline.`);
@@ -178,7 +182,7 @@ export default function App() {
   }
 
   async function handleDelete(prospect: Prospect) {
-    await deleteProspect(prospect.id, mode);
+    await deleteProspect(prospect.id, mode, session?.token);
     setProspects((current) => current.filter((item) => item.id !== prospect.id));
     setSelectedId(null);
     setNotice(`${prospect.website} removed from the pipeline.`);
@@ -204,6 +208,26 @@ export default function App() {
     setNotice("Sample data restored. Your demo edits were cleared.");
   }
 
+  function handleSignedIn(next: Session) {
+    setLoading(true);
+    saveSession(next);
+    setSession(next);
+    setNotice(next.demo ? "You are in the demo workspace with sample data." : `Welcome back, ${next.name}.`);
+  }
+
+  function handleSignOut() {
+    clearSession();
+    setSession(null);
+    setProspects([]);
+    setSelectedId(null);
+    setFormTarget(null);
+    setNotice("");
+  }
+
+  if (!session) {
+    return <LoginPage onSignedIn={handleSignedIn} />;
+  }
+
   return (
     <div className="page">
       <header className="hero">
@@ -215,12 +239,19 @@ export default function App() {
             which placements you have already won.
           </p>
           <p className="sampleNote">
-            Live demo with sample data. The websites and people below are invented, and your edits save in this browser
-            only.
+            {session.demo
+              ? "Demo workspace with sample data. The websites and people below are invented, and your edits save in this browser only."
+              : `Signed in as ${session.name}. This workspace belongs to your account.`}
           </p>
         </div>
         <div className="heroActions">
           <span className={`modePill ${mode}`}>{mode === "server" ? "Connected to local API" : "Demo mode"}</span>
+          <span className="sessionLine">
+            {session.name} · {session.email}
+          </span>
+          <button type="button" className="ghostButton light" onClick={handleSignOut}>
+            Sign out
+          </button>
           <button type="button" className="primaryButton light" onClick={() => setFormTarget("new")}>
             Add prospect
           </button>

@@ -1381,3 +1381,95 @@ tbody tr.row-today {
     max-width: none;
   }
 }
+
+/* Sign in */
+.loginHero {
+  align-items: flex-start;
+}
+
+.loginCard {
+  background: var(--surface);
+  color: var(--plum);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-lift);
+  padding: 28px;
+  width: min(420px, 100%);
+}
+
+.loginCard h2 {
+  font-family: var(--serif);
+  margin: 0 0 8px;
+  font-size: 1.8rem;
+}
+
+.loginIntro {
+  color: var(--plum-muted);
+  margin: 0 0 20px;
+}
+
+.loginCard form {
+  display: grid;
+  gap: 14px;
+}
+
+.loginCard label {
+  display: grid;
+  gap: 6px;
+  font-weight: 700;
+  font-size: 0.92rem;
+}
+
+.loginCard input {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 11px 12px;
+  background: #fff;
+  color: var(--plum);
+  font-weight: 400;
+}
+
+.formError {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #fde8e0;
+  color: #8a2a12;
+  font-weight: 600;
+}
+
+.loginSubmit,
+.loginDemo {
+  width: 100%;
+  justify-content: center;
+}
+
+.loginDemo {
+  margin-top: 12px;
+}
+
+.demoCredentials {
+  color: var(--plum-muted);
+  font-size: 0.88rem;
+  margin: 14px 0 0;
+}
+
+.loginSwitch {
+  margin: 16px 0 0;
+  color: var(--plum-muted);
+}
+
+.textButton {
+  border: 0;
+  background: none;
+  color: var(--coral-deep);
+  font-weight: 700;
+  padding: 0;
+  min-height: auto;
+  text-decoration: underline;
+}
+
+.sessionLine {
+  color: var(--apricot);
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
